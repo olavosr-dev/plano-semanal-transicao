@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Plano Semanal — Transição com Ritmo</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #1a1a2e;
+    --amber: #d97706;
+    --amber-light: #fef3c7;
+    --surface: #fafaf8;
+    --border: #e8e3da;
+    --muted: #a09a90;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--surface); color: var(--ink); min-height: 100vh; }
+  h1, h2, h3 { font-family: 'Lora', serif; }
+
+  /* ── Header ── */
+  .header { background: var(--ink); color: #f0ede8; padding: 22px 20px 18px; border-bottom: 3px solid var(--amber); }
+  .header-inner { max-width: 680px; margin: 0 auto; }
+  .header-eyebrow { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--amber); margin-bottom: 4px; }
+  .header h1 { font-size: 21px; font-weight: 400; }
+  .header p { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* ── Save indicator ── */
+  #save-indicator { font-size: 10px; font-family: 'DM Sans', sans-serif; margin-top: 6px; color: #6ee7b7; opacity: 0; transition: opacity 0.4s; }
+  #save-indicator.show { opacity: 1; }
+
+  /* ── Tabs ── */
+  .tabs { background: #fff; border-bottom: 1px solid var(--border); padding: 0 20px; }
+  .tabs-inner { max-width: 680px; margin: 0 auto; display: flex; }
+  .tab-btn { padding: 11px 16px; border: none; background: transparent; cursor: pointer; font-size: 13px; font-family: 'Lora', serif; color: #888; border-bottom: 3px solid transparent; transition: color 0.15s; }
+  .tab-btn.active { color: var(--ink); border-bottom-color: var(--amber); font-weight: 700; }
+
+  /* ── Legend ── */
+  .legend { background: #f5f3ef; border-bottom: 1px solid var(--border); padding: 7px 20px; }
+  .legend-inner { max-width: 680px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 5px; }
+  .cat-pill { font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 700; white-space: nowrap; }
+
+  /* ── Week tabs ── */
+  .week-tabs { background: #fff; border-bottom: 1px solid var(--border); padding: 0 20px; }
+  .week-tabs-inner { max-width: 680px; margin: 0 auto; display: flex; }
+  .week-btn { padding: 9px 14px; border: none; background: transparent; cursor: pointer; font-size: 12px; font-family: 'Lora', serif; color: #888; border-bottom: 3px solid transparent; }
+  .week-btn.active { color: var(--ink); border-bottom-color: var(--amber); font-weight: 700; }
+
+  /* ── Days container ── */
+  .days { max-width: 680px; margin: 0 auto; padding: 16px 12px; }
+
+  /* ── Day card ── */
+  .day-card { margin-bottom: 8px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.04); transition: border-color 0.15s, box-shadow 0.15s; }
+  .day-card.open { border-color: var(--amber); box-shadow: 0 3px 14px rgba(217,119,6,0.1); }
+  .day-header { width: 100%; padding: 12px 16px; background: #fff; border: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: background 0.15s; }
+  .day-card.open .day-header { background: #fffbf0; }
+  .day-title { font-family: 'Lora', serif; font-size: 14px; font-weight: 700; color: var(--ink); text-align: left; }
+  .day-meta { font-size: 10px; color: #999; margin-top: 2px; text-align: left; }
+  .day-chevron { font-size: 14px; color: var(--amber); }
+  .done-badge { font-size: 10px; background: #d1fae5; color: #059669; padding: 2px 7px; border-radius: 20px; font-weight: 700; }
+
+  /* ── Sessions list ── */
+  .sessions { border-top: 1px solid #f0ece4; }
+
+  /* ── Session row ── */
+  .session-row { border-bottom: 1px solid #f5f2ec; background: #fff; transition: background 0.1s; }
+  .session-row.done-row { background: #f9fdf9; }
+  .session-inner { padding: 9px 16px; cursor: pointer; display: flex; gap: 10px; align-items: flex-start; }
+  .checkbox { width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0; margin-top: 2px; border: 2px solid #ccc; background: transparent; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .checkbox.checked { border-color: #059669; background: #059669; }
+  .checkbox-tick { color: #fff; font-size: 9px; display: none; }
+  .checkbox.checked .checkbox-tick { display: block; }
+  .session-content { flex: 1; }
+  .session-content.faded { opacity: 0.4; }
+  .session-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 5px; flex-wrap: wrap; }
+  .session-title { font-weight: 600; font-size: 13px; color: var(--ink); flex: 1; }
+  .session-title.struck { text-decoration: line-through; }
+  .session-desc { font-size: 11px; color: #888; margin-top: 3px; line-height: 1.4; }
+
+  /* ── Time row ── */
+  .time-row { display: flex; align-items: center; gap: 6px; margin-top: 5px; flex-wrap: wrap; }
+  .time-row select { font-size: 11px; padding: 2px 5px; border-radius: 5px; border: 1px solid #e0dbd0; background: #fffdf5; cursor: pointer; font-family: 'DM Sans', sans-serif; color: #555; }
+  .time-end { font-size: 10px; color: #bbb; }
+
+  /* ── Action buttons ── */
+  .action-btns { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
+  .action-btn { font-size: 10px; background: transparent; border-radius: 5px; padding: 2px 8px; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .btn-subs { color: var(--amber); border: 1px solid #fde68a; }
+  .btn-add-sub { color: #059669; border: 1px solid #a7f3d0; }
+  .btn-remove { color: #dc2626; border: 1px solid #fecaca; }
+
+  /* ── Sub-activities ── */
+  .subs-panel { background: #fffdf5; border-top: 1px dashed #fde68a; padding: 6px 16px 10px 42px; }
+  .sub-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; cursor: pointer; border-bottom: 1px solid #fef3c7; }
+  .sub-check { width: 13px; height: 13px; border-radius: 3px; flex-shrink: 0; border: 2px solid #ccc; background: transparent; display: flex; align-items: center; justify-content: center; }
+  .sub-check.checked { border-color: #059669; background: #059669; }
+  .sub-tick { color: #fff; font-size: 8px; display: none; }
+  .sub-check.checked .sub-tick { display: block; }
+  .sub-label { font-size: 12px; color: #555; font-family: 'DM Sans', sans-serif; }
+  .sub-label.struck { color: #bbb; text-decoration: line-through; }
+
+  /* ── Add block button ── */
+  .add-block-row { padding: 10px 16px; border-top: 1px dashed #f0ece4; }
+  .add-block-btn { width: 100%; padding: 8px; border-radius: 8px; border: 1.5px dashed #d0ccc4; background: transparent; cursor: pointer; font-size: 12px; color: #999; font-family: 'DM Sans', sans-serif; transition: border-color 0.15s, color 0.15s; }
+  .add-block-btn:hover { border-color: var(--amber); color: var(--amber); }
+
+  /* ── Modal overlay ── */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100; display: flex; align-items: flex-end; justify-content: center; animation: fadeIn 0.15s; }
+  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+  .modal { background: #fff; border-radius: 16px 16px 0 0; padding: 24px 20px 36px; width: 100%; max-width: 520px; animation: slideUp 0.2s ease-out; }
+  @keyframes slideUp { from { transform: translateY(40px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
+  .modal h3 { font-size: 15px; margin-bottom: 14px; color: var(--ink); }
+  .modal input, .modal textarea { width: 100%; font-size: 13px; padding: 9px 12px; border-radius: 8px; border: 1.5px solid var(--border); margin-bottom: 12px; font-family: 'DM Sans', sans-serif; outline: none; }
+  .modal input:focus, .modal textarea:focus { border-color: var(--amber); }
+  .modal-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .modal-row > div { flex: 1; min-width: 100px; }
+  .modal-label { font-size: 10px; color: #999; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .modal-row select { font-size: 12px; padding: 8px 8px; border-radius: 8px; border: 1.5px solid var(--border); font-family: 'DM Sans', sans-serif; background: #fafaf8; cursor: pointer; width: 100%; }
+  .cat-grid { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 14px; }
+  .cat-option { font-size: 11px; padding: 3px 10px; border-radius: 20px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 600; border: 1.5px solid transparent; transition: all 0.1s; }
+  .modal-actions { display: flex; gap: 8px; }
+  .btn-cancel { flex: 1; padding: 10px; border-radius: 8px; border: 1.5px solid var(--border); background: #fff; cursor: pointer; font-size: 13px; font-family: 'DM Sans', sans-serif; }
+  .btn-submit { flex: 2; padding: 10px; border-radius: 8px; border: none; background: var(--ink); color: #fff; cursor: pointer; font-size: 13px; font-weight: 600; font-family: 'DM Sans', sans-serif; }
+  .btn-submit-amber { background: var(--amber); }
+  .btn-submit-purple { background: #9333ea; }
+
+  /* ── Extras tab ── */
+  .extras-wrap { max-width: 680px; margin: 0 auto; padding: 18px 12px; }
+  .extras-section { margin-bottom: 28px; }
+  .extras-title { font-family: 'Lora', serif; font-size: 15px; color: var(--ink); margin-bottom: 4px; }
+  .extras-subtitle { font-size: 11px; color: #aaa; margin-bottom: 14px; }
+  .extras-input-row { display: flex; gap: 7px; margin-bottom: 12px; flex-wrap: wrap; }
+  .extras-input { flex: 1; font-size: 13px; padding: 9px 12px; border-radius: 8px; border: 1.5px solid var(--border); font-family: 'DM Sans', sans-serif; outline: none; min-width: 160px; }
+  .extras-input:focus { border-color: var(--amber); }
+  .extras-prio-select { font-size: 12px; padding: 9px 8px; border-radius: 8px; border: 1.5px solid var(--border); font-family: 'DM Sans', sans-serif; background: #fafaf8; cursor: pointer; }
+  .add-btn { padding: 9px 16px; border-radius: 8px; border: none; color: #fff; cursor: pointer; font-size: 13px; font-weight: 600; font-family: 'DM Sans', sans-serif; flex-shrink: 0; }
+  .prio-group-label { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 5px; }
+  .prio-group { margin-bottom: 14px; }
+  .extra-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; background: #fff; border: 1px solid #ede8e0; margin-bottom: 5px; cursor: pointer; transition: background 0.1s; }
+  .extra-item.done-item { background: #f5f5f0; }
+  .extra-check { width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0; border: 2px solid #ccc; display: flex; align-items: center; justify-content: center; }
+  .extra-check.checked { border-color: #059669; background: #059669; }
+  .extra-text { flex: 1; font-size: 13px; color: #333; }
+  .extra-text.struck { color: #bbb; text-decoration: line-through; }
+  .prio-pill { font-size: 10px; padding: 2px 7px; border-radius: 20px; font-weight: 700; flex-shrink: 0; }
+  .remove-btn { font-size: 14px; color: #ccc; background: transparent; border: none; cursor: pointer; line-height: 1; padding: 0 2px; }
+  .remove-btn:hover { color: #dc2626; }
+  .wish-check { width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; border: 2px solid #ccc; display: flex; align-items: center; justify-content: center; }
+  .wish-check.checked { border-color: #9333ea; background: #9333ea; }
+
+  /* ── Footer ── */
+  .footer { text-align: center; padding: 10px 20px 28px; color: #ccc; font-size: 10px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="header-eyebrow">Plano Semanal</div>
+    <h1>Transição com Ritmo</h1>
+    <p>Blocos de 30 min · 9h–18h · Produtivo e descansado</p>
+    <div id="save-indicator">✓ Salvo automaticamente</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tabs-inner">
+    <button class="tab-btn active" onclick="switchTab('planner', this)">📅 Programação</button>
+    <button class="tab-btn" onclick="switchTab('extras', this)">📋 Extras &amp; Wishlist</button>
+  </div>
+</div>
+
+<div id="tab-planner">
+  <div class="legend">
+    <div class="legend-inner" id="legend-pills"></div>
+  </div>
+  <div class="week-tabs">
+    <div class="week-tabs-inner">
+      <button class="week-btn active" onclick="switchWeek(0, this)">Esta semana</button>
+      <button class="week-btn" onclick="switchWeek(1, this)">Semana que vem</button>
+    </div>
+  </div>
+  <div class="days" id="days-container"></div>
+</div>
+
+<div id="tab-extras" style="display:none">
+  <div class="extras-wrap">
+    <div class="extras-section">
+      <div class="extras-title">📋 Tarefas extras</div>
+      <div class="extras-subtitle">Itens fora da programação — pendências, encaminhamentos, recados.</div>
+      <div class="extras-input-row">
+        <input class="extras-input" id="extra-input" placeholder="Nova tarefa extra…" onkeydown="if(event.key==='Enter')addExtra()" />
+        <select class="extras-prio-select" id="extra-prio">
+          <option value="high">🔴 Alta</option>
+          <option value="med" selected>🟡 Média</option>
+          <option value="low">🟢 Baixa</option>
+        </select>
+        <button class="add-btn" style="background:var(--ink)" onclick="addExtra()">+ Adicionar</button>
+      </div>
+      <div id="extras-list"></div>
+    </div>
+    <div class="extras-section">
+      <div class="extras-title">⭐ Wishlist</div>
+      <div class="extras-subtitle">Compras, leituras, experiências — o que você quer mas não é urgente.</div>
+      <div class="extras-input-row">
+        <input class="extras-input" id="wish-input" placeholder="Adicionar à wishlist…" onkeydown="if(event.key==='Enter')addWish()" />
+        <button class="add-btn" style="background:#9333ea" onclick="addWish()">+ Adicionar</button>
+      </div>
+      <div id="wish-list"></div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">Salvo automaticamente no navegador · Toque para marcar · + Novo bloco em cada dia</div>
+
+<!-- Modal container -->
+<div id="modal-container"></div>
+
+<script>
+// ── Constants ────────────────────────────────────────────────────────────────
+
+const CATEGORIES = {
+  casa:    { label: '🏠 Casa',    color: '#d97706', bg: '#fef3c7' },
+  bebe:    { label: '👶 Bebê',    color: '#7c3aed', bg: '#ede9fe' },
+  familia: { label: '👨‍👩‍👦 Família', color: '#0891b2', bg: '#cffafe' },
+  ia:      { label: '🤖 IA',      color: '#059669', bg: '#d1fae5' },
+  fisico:  { label: '💪 Físico',  color: '#dc2626', bg: '#fee2e2' },
+  lazer:   { label: '🎮 Lazer',   color: '#9333ea', bg: '#f3e8ff' },
+  leitura: { label: '📚 Leitura', color: '#1d4ed8', bg: '#dbeafe' },
+  livre:   { label: '🌿 Pausa',   color: '#64748b', bg: '#f1f5f9' },
+  pet:     { label: '🐕 Pet',     color: '#b45309', bg: '#fde68a' },
+  piano:   { label: '🎹 Piano',   color: '#be185d', bg: '#fce7f3' },
+};
+
+const WEEKS = [
+  { label: 'Esta semana',    dayIndices: [0, 1] },
+  { label: 'Semana que vem', dayIndices: [2, 3, 4, 5, 6] },
+];
+
+const PRIO = {
+  high: { label: 'Alta',   color: '#dc2626', bg: '#fee2e2' },
+  med:  { label: 'Média',  color: '#d97706', bg: '#fef3c7' },
+  low:  { label: 'Baixa',  color: '#059669', bg: '#d1fae5' },
+};
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+function uid() { return Math.random().toString(36).slice(2, 8); }
+
+function addMinutes(t, m) {
+  const [h, min] = t.split(':').map(Number);
+  const total = h * 60 + min + m;
+  return `${String(Math.floor(total / 60) % 24).padStart(2,'0')}:${String(total % 60).padStart(2,'0')}`;
+}
+
+function timeOptions() {
+  const opts = [];
+  for (let h = 6; h <= 22; h++)
+    for (let m = 0; m < 60; m += 5)
+      opts.push(`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`);
+  return opts;
+}
+
+function durationOptions() { return [5,10,15,20,25,30,45,60,90,120]; }
+
+function S(title, time, duration, cat, desc='', subs=[]) {
+  return { id: uid(), title, time, duration, cat, desc, subs };
+}
+
+function houseSubs() {
+  return ['Armários da sala','Dispensa','Guarda-roupa','Armários do quartinho','Depósito']
+    .map(t => ({ id: uid(), title: t, done: false }));
+}
+
+// ── Default data ─────────────────────────────────────────────────────────────
+
+function buildDefaultDays() {
+  return [
+    { day: 'Quinta-feira', date: '24/04', sessions: [
+      S('Academia','09:00',60,'fisico','Treino completo.'),
+      S('Alimentar o cachorro (manhã)','10:10',10,'pet'),
+      S('Passeio com o cachorro','10:20',20,'pet','Volta rápida no quarteirão.'),
+      S('Leitura','10:50',30,'leitura'),
+      S('Treino IA — Fundamentos','11:20',30,'ia','Conceito + experimento prático.'),
+      S('Organização da casa','11:50',30,'casa','Escolha o cômodo abaixo.',houseSubs()),
+      S('Almoço','12:20',30,'livre'),
+      S('Videogame','12:50',30,'lazer'),
+      S('Organização da casa (bloco 2)','13:20',30,'casa','',houseSubs()),
+      S('Leitura','13:50',30,'leitura'),
+      S('Treino IA — Prática','14:20',30,'ia','Aplicar conceito do bloco anterior.'),
+      S('Videogame','14:50',30,'lazer'),
+      S('Pequenos reparos','15:20',30,'casa','Se leva menos de 15 min → faz agora.'),
+      S('Videogame','15:50',30,'lazer'),
+      S('Leitura','16:20',30,'leitura'),
+      S('Prep bebê — inventário','16:50',30,'bebe','O que já tem, o que falta.'),
+      S('Videogame','17:20',30,'lazer'),
+      S('Alimentar o cachorro (tarde)','17:50',10,'pet'),
+    ]},
+    { day: 'Sexta-feira', date: '25/04', sessions: [
+      S('Academia','09:00',60,'fisico'),
+      S('Alimentar o cachorro (manhã)','10:10',10,'pet'),
+      S('Passeio com o cachorro','10:20',20,'pet'),
+      S('Treino IA — Sessão 2','10:50',30,'ia','Aplicar o que aprendeu na quinta.'),
+      S('Organização da casa','11:20',30,'casa','',houseSubs()),
+      S('Leitura','11:50',30,'leitura'),
+      S('Almoço','12:20',30,'livre'),
+      S('Videogame','12:50',30,'lazer'),
+      S('Tarefas da família','13:20',30,'familia','Farmácia, doc, compras bebê.'),
+      S('Organização da casa (bloco 2)','13:50',30,'casa','',houseSubs()),
+      S('Leitura','14:20',30,'leitura'),
+      S('Videogame','14:50',30,'lazer'),
+      S('Treino IA — Prática','15:20',30,'ia'),
+      S('Videogame','15:50',30,'lazer'),
+      S('Prep bebê — espaço','16:20',30,'bebe','Mapear onde vai ficar cada coisa.'),
+      S('Leitura','16:50',30,'leitura'),
+      S('Videogame','17:20',30,'lazer'),
+      S('Alimentar o cachorro (tarde)','17:50',10,'pet'),
+    ]},
+    { day: 'Segunda-feira', date: '27/04', sessions: [
+      S('Academia','09:00',60,'fisico'),
+      S('Alimentar o cachorro (manhã)','10:10',10,'pet'),
+      S('Passeio com o cachorro','10:20',20,'pet'),
+      S('Treino IA — Sessão 3','10:50',30,'ia'),
+      S('Organização da casa','11:20',30,'casa','',houseSubs()),
+      S('Leitura','11:50',30,'leitura'),
+      S('Almoço','12:20',30,'livre'),
+      S('Videogame','12:50',30,'lazer'),
+      S('Encaminhamentos (carreira)','13:20',30,'familia','LinkedIn, e-mails, follow-ups.'),
+      S('Organização da casa (bloco 2)','13:50',30,'casa','',houseSubs()),
+      S('Videogame','14:20',30,'lazer'),
+      S('Leitura','14:50',30,'leitura'),
+      S('Prep bebê','15:20',30,'bebe'),
+      S('Treino IA — Consolidação','15:50',30,'ia','Revisão da semana.'),
+      S('Videogame','16:20',30,'lazer'),
+      S('Pequenos reparos','16:50',30,'casa'),
+      S('Leitura / descanso','17:20',30,'leitura'),
+      S('Alimentar o cachorro (tarde)','17:50',10,'pet'),
+    ]},
+    { day: 'Terça-feira', date: '28/04', sessions: [
+      S('Academia','09:00',60,'fisico'),
+      S('Alimentar o cachorro (manhã)','10:10',10,'pet'),
+      S('Passeio com o cachorro','10:20',20,'pet'),
+      S('Leitura','10:50',30,'leitura'),
+      S('Organização da casa','11:20',30,'casa','',houseSubs()),
+      S('Encaminhamentos','11:50',30,'familia','Follow-ups de carreira.'),
+      S('Almoço','12:20',30,'livre'),
+      S('Videogame','12:50',30,'lazer'),
+      S('Treino IA','13:20',30,'ia'),
+      S('Videogame','13:50',30,'lazer'),
+      S('Pequenos reparos','14:20',30,'casa','Atacar os mais rápidos.'),
+      S('Leitura','14:50',30,'leitura'),
+      S('Videogame','15:20',30,'lazer'),
+      S('Organização da casa (bloco 2)','15:50',30,'casa','',houseSubs()),
+      S('Prep bebê','16:20',30,'bebe'),
+      S('Videogame','16:50',30,'lazer'),
+      S('Leitura','17:20',30,'leitura'),
+      S('Alimentar o cachorro (tarde)','17:50',10,'pet'),
+    ]},
+    { day: 'Quarta-feira', date: '29/04', sessions: [
+      S('Alimentar o cachorro (manhã)','09:00',10,'pet'),
+      S('Passeio com o cachorro','09:10',20,'pet'),
+      S('Leitura','09:30',30,'leitura','Início tranquilo.'),
+      S('Treino IA — Aprofundamento','10:00',30,'ia'),
+      S('Organização da casa','10:30',30,'casa','',houseSubs()),
+      S('Prep bebê — inventário detalhado','11:00',30,'bebe','O que já tem, o que falta, onde vai ficar.'),
+      S('Videogame','11:30',30,'lazer'),
+      S('Almoço','12:00',30,'livre'),
+      S('Videogame','12:30',30,'lazer'),
+      S('Organização da casa (bloco 2)','13:00',30,'casa','',houseSubs()),
+      S('Leitura','13:30',30,'leitura'),
+      S('Encaminhamentos','14:00',30,'familia'),
+      S('Videogame','14:30',30,'lazer'),
+      S('Pequenos reparos','15:00',30,'casa'),
+      S('Treino IA — Revisão','15:30',30,'ia','Consolidar o que aprendeu na semana.'),
+      S('Videogame','16:00',30,'lazer'),
+      S('Leitura','16:30',30,'leitura'),
+      S('Videogame','17:00',30,'lazer'),
+      S('Tarefas família','17:30',20,'familia','Pendências rápidas.'),
+      S('Alimentar o cachorro (tarde)','17:50',10,'pet'),
+    ]},
+    { day: 'Quinta-feira', date: '30/04', sessions: [
+      S('Academia','09:00',60,'fisico'),
+      S('Alimentar o cachorro (manhã)','10:10',10,'pet'),
+      S('Passeio com o cachorro','10:20',20,'pet'),
+      S('Treino IA — Projeto prático','10:50',30,'ia'),
+      S('Organização da casa','11:20',30,'casa','',houseSubs()),
+      S('Leitura','11:50',30,'leitura'),
+      S('Almoço','12:20',30,'livre'),
+      S('Videogame','12:50',30,'lazer'),
+      S('Prep bebê — compras / lista','13:20',30,'bebe'),
+      S('Videogame','13:50',30,'lazer'),
+      S('Pequenos reparos (foco bebê)','14:20',30,'casa','Reparos no quarto do bebê.'),
+      S('Leitura','14:50',30,'leitura'),
+      S('Treino IA — Consolidação final','15:20',30,'ia','Revisão geral da semana.'),
+      S('Videogame','15:50',30,'lazer'),
+      S('Encaminhamentos','16:20',30,'familia'),
+      S('Videogame','16:50',30,'lazer'),
+      S('Leitura','17:20',30,'leitura'),
+      S('Alimentar o cachorro (tarde)','17:50',10,'pet'),
+    ]},
+    { day: 'Sexta-feira', date: '01/05', sessions: [
+      S('Alimentar o cachorro (manhã)','09:00',10,'pet'),
+      S('Passeio com o cachorro','09:10',30,'pet','Passeio mais longo — feriado.'),
+      S('Leitura','09:40',30,'leitura'),
+      S('Leitura (bloco 2)','10:10',30,'leitura'),
+      S('Videogame','10:40',30,'lazer'),
+      S('Tarefas família','11:10',30,'familia','Pendências da semana.'),
+      S('Videogame','11:40',30,'lazer'),
+      S('Almoço','12:10',30,'livre'),
+      S('Prep bebê com esposa','12:40',30,'bebe','Revisar lista juntos. Decidir compras.'),
+      S('Videogame','13:10',30,'lazer'),
+      S('Leitura','13:40',30,'leitura'),
+      S('Videogame','14:10',30,'lazer'),
+      S('Videogame','14:40',30,'lazer'),
+      S('Leitura','15:10',30,'leitura'),
+      S('Videogame','15:40',30,'lazer'),
+      S('Videogame','16:10',30,'lazer'),
+      S('Leitura','16:40',30,'leitura'),
+      S('Família — chegada','17:10',40,'familia','Presente quando esposa e filho chegarem.'),
+      S('Alimentar o cachorro (tarde)','17:50',10,'pet'),
+    ]},
+  ];
+}
+
+// ── State ────────────────────────────────────────────────────────────────────
+
+let state = {
+  days: buildDefaultDays(),
+  checked: {},
+  subsOpen: {},
+  expandedDay: null,
+  activeWeek: 0,
+  extras: [
+    { id: uid(), text: 'Ligar para pediatra — agendar consulta pré-natal', done: false, priority: 'high' },
+    { id: uid(), text: 'Renovar CNH', done: false, priority: 'med' },
+    { id: uid(), text: 'Separar roupas de bebê para doação', done: false, priority: 'low' },
+  ],
+  wishlist: [
+    { id: uid(), text: 'Monitor de bebê com câmera', done: false },
+    { id: uid(), text: 'Livro: Pai de Primeira Viagem', done: false },
+    { id: uid(), text: 'Novo jogo para o PS5', done: false },
+    { id: uid(), text: 'Teclado para piano digital', done: false },
+  ],
+};
+
+// ── Persistence ──────────────────────────────────────────────────────────────
+
+const STORAGE_KEY = 'plano-semanal-v1';
+let saveTimer = null;
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const ind = document.getElementById('save-indicator');
+    if (ind) {
+      ind.classList.add('show');
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => ind.classList.remove('show'), 2000);
+    }
+  } catch(e) { console.warn('localStorage indisponível', e); }
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      // Merge carefully — keep defaults for any missing days
+      if (saved.days && saved.days.length) state.days = saved.days;
+      if (saved.checked) state.checked = saved.checked;
+      if (saved.subsOpen) state.subsOpen = saved.subsOpen;
+      if (saved.extras) state.extras = saved.extras;
+      if (saved.wishlist) state.wishlist = saved.wishlist;
+      if (typeof saved.activeWeek === 'number') state.activeWeek = saved.activeWeek;
+    }
+  } catch(e) { console.warn('Erro ao carregar dados', e); }
+}
+
+// ── UI helpers ───────────────────────────────────────────────────────────────
+
+function timeSelect(value, onchangeCode) {
+  const opts = timeOptions().map(t =>
+    `<option value="${t}"${t===value?' selected':''}>${t}</option>`
+  ).join('');
+  return `<select onchange="${onchangeCode}" onclick="event.stopPropagation()">${opts}</select>`;
+}
+
+function durSelect(value, onchangeCode) {
+  const opts = durationOptions().map(d =>
+    `<option value="${d}"${d===value?' selected':''}>${d} min</option>`
+  ).join('');
+  return `<select onchange="${onchangeCode}" onclick="event.stopPropagation()">${opts}</select>`;
+}
+
+// ── Render ───────────────────────────────────────────────────────────────────
+
+function render() {
+  renderLegend();
+  renderDays();
+  renderExtras();
+  renderWishlist();
+}
+
+function renderLegend() {
+  const el = document.getElementById('legend-pills');
+  if (!el) return;
+  el.innerHTML = Object.entries(CATEGORIES).map(([k, c]) =>
+    `<span class="cat-pill" style="background:${c.bg};color:${c.color}">${c.label}</span>`
+  ).join('');
+}
+
+function renderDays() {
+  const container = document.getElementById('days-container');
+  if (!container) return;
+  const indices = WEEKS[state.activeWeek].dayIndices;
+  container.innerHTML = indices.map(di => renderDay(di)).join('');
+}
+
+function renderDay(di) {
+  const day = state.days[di];
+  const isOpen = state.expandedDay === di;
+  const totalMins = day.sessions.reduce((s, x) => s + x.duration, 0);
+  const doneCount = day.sessions.filter(s => state.checked[`${di}-${s.id}`]).length;
+
+  const badgeHtml = doneCount > 0
+    ? `<span class="done-badge">${doneCount}/${day.sessions.length} ✓</span>` : '';
+
+  const sessionsHtml = isOpen ? `
+    <div class="sessions">
+      ${day.sessions.map((s, si) => renderSession(di, s, si === day.sessions.length - 1)).join('')}
+      <div class="add-block-row">
+        <button class="add-block-btn" onclick="openNewBlockModal(${di})">+ Novo bloco</button>
+      </div>
+    </div>` : '';
+
+  return `
+    <div class="day-card${isOpen?' open':''}" id="day-${di}">
+      <button class="day-header" onclick="toggleDay(${di})">
+        <div>
+          <div class="day-title">${day.day}</div>
+          <div class="day-meta">${day.date} · ${day.sessions.length} blocos · ${totalMins} min</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:7px">
+          ${badgeHtml}
+          <span class="day-chevron">${isOpen?'▲':'▼'}</span>
+        </div>
+      </button>
+      ${sessionsHtml}
+    </div>`;
+}
+
+function renderSession(di, s, isLast) {
+  const key = `${di}-${s.id}`;
+  const isDone = !!state.checked[key];
+  const cat = CATEGORIES[s.cat] || CATEGORIES.livre;
+  const endTime = addMinutes(s.time, s.duration);
+  const subsPanelKey = `${di}-${s.id}-subs`;
+  const isSubsOpen = !!state.subsOpen[subsPanelKey];
+  const hasSubs = s.subs && s.subs.length > 0;
+  const subsDone = hasSubs ? s.subs.filter(sb => sb.done).length : 0;
+
+  const subsToggleHtml = hasSubs ? `
+    <button class="action-btn btn-subs" onclick="toggleSubsPanel('${di}','${s.id}',event)">
+      ${isSubsOpen ? '▲ Fechar' : `▼ Subatividades${subsDone>0?` (${subsDone}/${s.subs.length})`:''}` }
+    </button>` : '';
+
+  const subsHtml = hasSubs && isSubsOpen ? `
+    <div class="subs-panel">
+      ${s.subs.map(sb => `
+        <div class="sub-row" onclick="toggleSub('${di}','${s.id}','${sb.id}',event)">
+          <div class="sub-check${sb.done?' checked':''}"><span class="sub-tick">✓</span></div>
+          <span class="sub-label${sb.done?' struck':''}">${sb.title}</span>
+        </div>`).join('')}
+    </div>` : '';
+
+  return `
+    <div class="session-row${isDone?' done-row':''}" style="${isLast?'border-bottom:none':''}">
+      <div class="session-inner" onclick="toggleCheck('${di}','${s.id}')">
+        <div class="checkbox${isDone?' checked':''}"><span class="checkbox-tick">✓</span></div>
+        <div class="session-content${isDone?' faded':''}">
+          <div class="session-top">
+            <span class="session-title${isDone?' struck':''}">${s.title}</span>
+            <span class="cat-pill" style="background:${cat.bg};color:${cat.color}">${cat.label}</span>
+          </div>
+          <div class="time-row" onclick="event.stopPropagation()">
+            ${timeSelect(s.time, `updateTime('${di}','${s.id}',this.value)`)}
+            ${durSelect(s.duration, `updateDuration('${di}','${s.id}',parseInt(this.value))`)}
+            <span class="time-end">→ ${endTime}</span>
+          </div>
+          ${s.desc ? `<div class="session-desc">${s.desc}</div>` : ''}
+          <div class="action-btns" onclick="event.stopPropagation()">
+            ${subsToggleHtml}
+            <button class="action-btn btn-add-sub" onclick="openNewSubModal('${di}','${s.id}')">+ Subatividade</button>
+            <button class="action-btn btn-remove" onclick="removeBlock('${di}','${s.id}')">✕ Remover</button>
+          </div>
+        </div>
+      </div>
+      ${subsHtml}
+    </div>`;
+}
+
+function renderExtras() {
+  const el = document.getElementById('extras-list');
+  if (!el) return;
+  const byPrio = { high: [], med: [], low: [] };
+  state.extras.forEach(e => byPrio[e.priority].push(e));
+  el.innerHTML = ['high','med','low'].map(p => {
+    const items = byPrio[p];
+    if (!items.length) return '';
+    const pr = PRIO[p];
+    return `
+      <div class="prio-group">
+        <div class="prio-group-label" style="color:${pr.color}">${pr.label} prioridade</div>
+        ${items.map(item => `
+          <div class="extra-item${item.done?' done-item':''}" onclick="toggleExtra('${item.id}')">
+            <div class="extra-check${item.done?' checked':''}" style="${item.done?'border-color:#059669;background:#059669':''}">
+              ${item.done?'<span style="color:#fff;font-size:9px">✓</span>':''}
+            </div>
+            <span class="extra-text${item.done?' struck':''}">${item.text}</span>
+            <span class="prio-pill" style="background:${pr.bg};color:${pr.color}">${pr.label}</span>
+            <button class="remove-btn" onclick="removeExtra('${item.id}',event)">✕</button>
+          </div>`).join('')}
+      </div>`;
+  }).join('');
+}
+
+function renderWishlist() {
+  const el = document.getElementById('wish-list');
+  if (!el) return;
+  el.innerHTML = state.wishlist.map(item => `
+    <div class="extra-item${item.done?' done-item':''}" onclick="toggleWish('${item.id}')">
+      <div class="wish-check${item.done?' checked':''}" style="${item.done?'border-color:#9333ea;background:#9333ea':''}">
+        ${item.done?'<span style="color:#fff;font-size:9px">✓</span>':''}
+      </div>
+      <span class="extra-text${item.done?' struck':''}">${item.text}</span>
+      <button class="remove-btn" onclick="removeWish('${item.id}',event)">✕</button>
+    </div>`).join('');
+}
+
+// ── Actions ──────────────────────────────────────────────────────────────────
+
+function toggleDay(di) {
+  state.expandedDay = state.expandedDay === di ? null : di;
+  renderDays(); save();
+}
+
+function toggleCheck(di, sid) {
+  const key = `${di}-${sid}`;
+  state.checked[key] = !state.checked[key];
+  renderDays(); save();
+}
+
+function toggleSubsPanel(di, sid, e) {
+  e.stopPropagation();
+  const k = `${di}-${sid}-subs`;
+  state.subsOpen[k] = !state.subsOpen[k];
+  renderDays(); save();
+}
+
+function toggleSub(di, sid, subId, e) {
+  e.stopPropagation();
+  const d = state.days[di];
+  const s = d.sessions.find(x => x.id === sid);
+  if (!s) return;
+  const sb = s.subs.find(x => x.id === subId);
+  if (sb) sb.done = !sb.done;
+  renderDays(); save();
+}
+
+function updateTime(di, sid, val) {
+  const s = state.days[di].sessions.find(x => x.id === sid);
+  if (s) s.time = val;
+  renderDays(); save();
+}
+
+function updateDuration(di, sid, val) {
+  const s = state.days[di].sessions.find(x => x.id === sid);
+  if (s) s.duration = val;
+  renderDays(); save();
+}
+
+function removeBlock(di, sid) {
+  state.days[di].sessions = state.days[di].sessions.filter(s => s.id !== sid);
+  renderDays(); save();
+}
+
+function addBlockToDay(di, block) {
+  state.days[di].sessions.push(block);
+  renderDays(); save();
+}
+
+function addSubToSession(di, sid, title) {
+  const s = state.days[di].sessions.find(x => x.id === sid);
+  if (s) s.subs.push({ id: uid(), title, done: false });
+  renderDays(); save();
+}
+
+function addExtra() {
+  const inp = document.getElementById('extra-input');
+  const prio = document.getElementById('extra-prio').value;
+  const text = inp.value.trim();
+  if (!text) return;
+  state.extras.push({ id: uid(), text, done: false, priority: prio });
+  inp.value = '';
+  renderExtras(); save();
+}
+
+function addWish() {
+  const inp = document.getElementById('wish-input');
+  const text = inp.value.trim();
+  if (!text) return;
+  state.wishlist.push({ id: uid(), text, done: false });
+  inp.value = '';
+  renderWishlist(); save();
+}
+
+function toggleExtra(id) {
+  const e = state.extras.find(x => x.id === id);
+  if (e) e.done = !e.done;
+  renderExtras(); save();
+}
+
+function removeExtra(id, ev) {
+  ev.stopPropagation();
+  state.extras = state.extras.filter(x => x.id !== id);
+  renderExtras(); save();
+}
+
+function toggleWish(id) {
+  const w = state.wishlist.find(x => x.id === id);
+  if (w) w.done = !w.done;
+  renderWishlist(); save();
+}
+
+function removeWish(id, ev) {
+  ev.stopPropagation();
+  state.wishlist = state.wishlist.filter(x => x.id !== id);
+  renderWishlist(); save();
+}
+
+// ── Tab / week switches ───────────────────────────────────────────────────────
+
+function switchTab(tab, btn) {
+  document.getElementById('tab-planner').style.display = tab === 'planner' ? '' : 'none';
+  document.getElementById('tab-extras').style.display  = tab === 'extras'  ? '' : 'none';
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function switchWeek(idx, btn) {
+  state.activeWeek = idx;
+  state.expandedDay = null;
+  document.querySelectorAll('.week-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderDays(); save();
+}
+
+// ── Modals ───────────────────────────────────────────────────────────────────
+
+function closeModal() {
+  document.getElementById('modal-container').innerHTML = '';
+}
+
+function openNewBlockModal(di) {
+  let selCat = 'lazer';
+  const catBtns = () => Object.entries(CATEGORIES).map(([k, c]) =>
+    `<button class="cat-option" id="catopt-${k}"
+      style="background:${selCat===k?c.color:c.bg};color:${selCat===k?'#fff':c.color};border-color:${c.color}"
+      onclick="selectCat('${k}')">${c.label}</button>`
+  ).join('');
+
+  window.selectCat = (k) => {
+    selCat = k;
+    document.getElementById('cat-grid').innerHTML = catBtns();
+  };
+
+  window.submitNewBlock = () => {
+    const title = document.getElementById('nb-title').value.trim();
+    if (!title) return;
+    const time = document.getElementById('nb-time').value;
+    const dur = parseInt(document.getElementById('nb-dur').value);
+    const desc = document.getElementById('nb-desc').value.trim();
+    addBlockToDay(di, { id: uid(), title, time, duration: dur, cat: selCat, desc, subs: [] });
+    closeModal();
+  };
+
+  const timeOpts = timeOptions().map(t =>
+    `<option value="${t}"${t==='09:00'?' selected':''}>${t}</option>`).join('');
+  const durOpts = durationOptions().map(d =>
+    `<option value="${d}"${d===30?' selected':''}>${d} min</option>`).join('');
+
+  document.getElementById('modal-container').innerHTML = `
+    <div class="modal-overlay" onclick="closeModal()">
+      <div class="modal" onclick="event.stopPropagation()">
+        <h3>Novo bloco — ${state.days[di].day}</h3>
+        <input id="nb-title" placeholder="Nome do bloco…" />
+        <div class="modal-row">
+          <div><div class="modal-label">Horário</div><select id="nb-time" style="width:100%;padding:8px;border-radius:8px;border:1.5px solid var(--border);font-family:'DM Sans',sans-serif">${timeOpts}</select></div>
+          <div><div class="modal-label">Duração</div><select id="nb-dur" style="width:100%;padding:8px;border-radius:8px;border:1.5px solid var(--border);font-family:'DM Sans',sans-serif">${durOpts}</select></div>
+        </div>
+        <div class="modal-label" style="margin-bottom:6px">Categoria</div>
+        <div class="cat-grid" id="cat-grid">${catBtns()}</div>
+        <input id="nb-desc" placeholder="Descrição (opcional)…" />
+        <div class="modal-actions">
+          <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+          <button class="btn-submit" onclick="submitNewBlock()">Adicionar bloco</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function openNewSubModal(di, sid) {
+  window.submitNewSub = () => {
+    const title = document.getElementById('sub-title').value.trim();
+    if (!title) return;
+    addSubToSession(di, sid, title);
+    closeModal();
+  };
+
+  document.getElementById('modal-container').innerHTML = `
+    <div class="modal-overlay" onclick="closeModal()">
+      <div class="modal" onclick="event.stopPropagation()">
+        <h3>Nova subatividade</h3>
+        <input id="sub-title" placeholder="Nome da subatividade…" autofocus />
+        <div class="modal-actions">
+          <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+          <button class="btn-submit btn-submit-amber" onclick="submitNewSub()">Adicionar</button>
+        </div>
+      </div>
+    </div>`;
+  setTimeout(() => { const el = document.getElementById('sub-title'); if(el) el.focus(); }, 50);
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+
+load();
+render();
+</script>
+</body>
+</html>
